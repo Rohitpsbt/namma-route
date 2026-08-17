@@ -1,0 +1,436 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Namma Route — Bengaluru Metro Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0c0d11; --panel:#15171d; --panel2:#1c1f27; --line:#262a34;
+  --ink:#ECECEA; --muted:#888c98; --faint:#5a5e6b;
+  --purple:#A847C4; --green:#1FB36A; --yellow:#F3B816;
+  --glow:rgba(168,71,196,.16);
+  --mono:'DM Mono',ui-monospace,monospace;
+  --disp:'Bricolage Grotesque',sans-serif;
+  --body:'Hanken Grotesk',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+body{
+  min-height:100vh;
+  background-image:
+    radial-gradient(900px 500px at 80% -10%, var(--glow), transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, rgba(31,179,106,.10), transparent 60%),
+    linear-gradient(transparent 0 calc(100% - 1px), rgba(255,255,255,.018) 100%),
+    linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(255,255,255,.018) 100%);
+  background-size:auto,auto,38px 38px,38px 38px;
+}
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+
+/* header */
+header{display:flex;align-items:center;gap:14px;margin:6px 0 26px}
+.mark{width:42px;height:42px;border-radius:12px;flex:0 0 auto;position:relative;
+  background:linear-gradient(135deg,#1c1f27,#0f1116);border:1px solid var(--line);
+  display:grid;place-items:center;overflow:hidden}
+.mark .d{width:9px;height:9px;border-radius:50%;position:absolute}
+.mark .d.p{background:var(--purple);top:11px;left:11px;box-shadow:0 0 10px var(--purple)}
+.mark .d.g{background:var(--green);top:22px;left:20px;box-shadow:0 0 10px var(--green)}
+.mark .d.y{background:var(--yellow);top:13px;left:24px;box-shadow:0 0 10px var(--yellow)}
+.mark .ln{position:absolute;height:2px;background:#3a3f4c;transform-origin:left}
+h1{font-family:var(--disp);font-weight:800;font-size:23px;letter-spacing:-.02em;margin:0;line-height:1}
+h1 span{color:var(--muted);font-weight:500}
+.sub{color:var(--muted);font-size:12.5px;margin-top:4px;letter-spacing:.01em}
+.badge{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--green);
+  border:1px solid rgba(31,179,106,.3);background:rgba(31,179,106,.07);
+  padding:5px 9px;border-radius:99px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.badge i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* planner card */
+.card{background:linear-gradient(180deg,var(--panel),#121319);border:1px solid var(--line);
+  border-radius:20px;padding:8px;box-shadow:0 24px 60px -30px rgba(0,0,0,.8)}
+.fields{position:relative;background:var(--panel2);border-radius:14px;padding:6px}
+.field{display:flex;align-items:center;gap:13px;padding:14px 14px}
+.field+.field{border-top:1px solid var(--line)}
+.dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--faint);flex:0 0 auto}
+.dot.to{border-radius:3px;border-color:var(--yellow)}
+.field label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;display:block;margin-bottom:3px}
+.field .pick{width:100%;background:none;border:0;color:var(--ink);font-family:var(--body);
+  font-size:16.5px;font-weight:600;padding:0;cursor:pointer;text-align:left}
+.field .pick.empty{color:var(--faint);font-weight:500}
+.swap{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:3;
+  width:38px;height:38px;border-radius:11px;background:var(--panel);border:1px solid var(--line);
+  color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:.2s}
+.swap:hover{background:#2a2e38;transform:translateY(-50%) rotate(180deg)}
+.go{width:100%;margin-top:8px;border:0;cursor:pointer;font-family:var(--disp);font-weight:700;
+  font-size:16px;letter-spacing:.01em;color:#1a1206;border-radius:14px;padding:16px;
+  background:linear-gradient(180deg,#FCC93A,#EBA90B);box-shadow:0 10px 30px -10px rgba(243,184,22,.5)}
+.go:active{transform:translateY(1px)}
+.go:disabled{opacity:.5;cursor:default;box-shadow:none}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 2px 0}
+.chips b{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.12em;text-transform:uppercase;align-self:center;margin-right:2px}
+.chip{font-size:12.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);
+  border-radius:99px;padding:7px 12px;cursor:pointer;transition:.15s;white-space:nowrap}
+.chip:hover{color:var(--ink);border-color:#3a3f4c;background:var(--panel2)}
+
+/* result */
+#result{margin-top:22px}
+.result-in{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:14px}
+.stat{background:var(--panel);padding:15px 14px}
+.stat .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--faint);text-transform:uppercase}
+.stat .v{font-family:var(--mono);font-size:25px;font-weight:500;margin-top:5px;letter-spacing:-.01em}
+.stat .v small{font-size:12px;color:var(--muted);font-weight:400}
+.stat .v.fare{color:var(--yellow)}
+.note{font-size:11.5px;color:var(--faint);margin:-4px 4px 16px;font-family:var(--mono)}
+.note b{color:var(--green)}
+
+/* legs diagram */
+.legs{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 18px 14px}
+.leg{display:grid;grid-template-columns:34px 1fr;gap:0}
+.rail{position:relative;display:flex;justify-content:center}
+.rail .bar{width:5px;border-radius:5px;background:var(--lc);margin:7px 0}
+.node{width:14px;height:14px;border-radius:50%;border:3px solid var(--bg);background:var(--lc);
+  position:absolute;left:50%;transform:translateX(-50%);z-index:2}
+.node.top{top:18px}.node.bot{bottom:14px}
+.legbody{padding:14px 0 8px}
+.legtop{display:flex;align-items:baseline;gap:10px}
+.stn{font-size:16px;font-weight:600}
+.legline{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;
+  color:var(--lc);border:1px solid var(--lc2);background:var(--lc3);border-radius:99px;padding:3px 9px;margin:8px 0}
+.legline i{width:7px;height:7px;border-radius:50%;background:var(--lc)}
+.legmeta{font-size:12.5px;color:var(--muted)}
+.legmeta b{color:var(--ink);font-weight:600}
+.stops{font-family:var(--mono);font-size:11px;color:var(--faint);cursor:pointer;user-select:none}
+.stops:hover{color:var(--muted)}
+.stoplist{font-size:12.5px;color:var(--muted);line-height:1.9;margin:6px 0 2px;padding-left:2px;display:none}
+.stoplist.open{display:block}
+.alight{font-size:14.5px;font-weight:600;color:var(--ink)}
+.alight .dim{color:var(--muted);font-weight:400;font-size:12.5px;font-family:var(--mono)}
+.xchg{display:flex;align-items:center;gap:10px;margin:4px 0 4px 0;padding:11px 13px;
+  background:var(--panel2);border:1px dashed var(--line);border-radius:11px}
+.xchg .ic{font-size:15px}
+.xchg .tx{font-size:12.5px;color:var(--muted)}
+.xchg .tx b{color:var(--ink);font-weight:600}
+
+.err{background:rgba(243,90,90,.08);border:1px solid rgba(243,90,90,.3);color:#f5a3a3;
+  border-radius:14px;padding:14px 16px;font-size:13.5px;animation:rise .4s both}
+
+/* dropdown modal */
+.modal{position:fixed;inset:0;z-index:50;display:none}
+.modal.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(5,6,9,.72);backdrop-filter:blur(3px);animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);
+  max-height:78vh;background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px -20px #000;animation:rise .25s both}
+.sheet h3{font-family:var(--disp);font-weight:700;font-size:15px;margin:0;padding:16px 18px 12px}
+.search{margin:0 14px 10px;display:flex;align-items:center;gap:9px;background:var(--panel2);
+  border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.search input{flex:1;background:none;border:0;color:var(--ink);font-family:var(--body);font-size:15px;outline:none}
+.search svg{opacity:.5}
+.list{overflow-y:auto;padding:4px 8px 12px}
+.grp{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--faint);padding:12px 10px 5px;display:flex;align-items:center;gap:7px}
+.grp i{width:8px;height:8px;border-radius:50%}
+.opt{display:flex;align-items:center;gap:11px;padding:11px 10px;border-radius:9px;cursor:pointer;font-size:15px}
+.opt:hover,.opt.kbd{background:var(--panel2)}
+.opt .od{width:9px;height:9px;border-radius:50%;flex:0 0 auto;opacity:.8}
+.opt .xc{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--faint);
+  border:1px solid var(--line);border-radius:5px;padding:2px 5px}
+.empty-msg{color:var(--faint);font-size:13.5px;padding:18px 12px;text-align:center}
+
+footer{margin-top:30px;color:var(--faint);font-size:11.5px;line-height:1.7}
+footer code{font-family:var(--mono);color:var(--muted);font-size:11px}
+footer a{color:var(--muted)}
+@media(max-width:560px){
+  .summary{grid-template-columns:repeat(2,1fr)}
+  .stat .v{font-size:22px}
+  h1{font-size:20px}
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="mark">
+      <span class="d p"></span><span class="d g"></span><span class="d y"></span>
+    </div>
+    <div>
+      <h1>Namma Route <span>· beta</span></h1>
+      <div class="sub">Bengaluru Metro journey planner — Purple · Green · Yellow</div>
+    </div>
+    <div class="badge"><i></i> 83 stations live</div>
+  </header>
+
+  <div class="card">
+    <div class="fields">
+      <button class="swap" id="swap" title="Swap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>
+      </button>
+      <div class="field">
+        <span class="dot from"></span>
+        <div style="flex:1">
+          <label>From</label>
+          <button class="pick empty" id="fromBtn" data-role="from">Choose origin station</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="dot to"></span>
+        <div style="flex:1">
+          <label>To</label>
+          <button class="pick empty" id="toBtn" data-role="to">Choose destination station</button>
+        </div>
+      </div>
+    </div>
+    <button class="go" id="go" disabled>Plan journey</button>
+  </div>
+
+  <div class="chips">
+    <b>Popular</b>
+    <span class="chip" data-f="Majestic" data-t="Electronic City">Majestic → Electronic City</span>
+    <span class="chip" data-f="Whitefield" data-t="Majestic">Whitefield → Majestic</span>
+    <span class="chip" data-f="Indiranagar" data-t="MG Road">Indiranagar → MG Road</span>
+    <span class="chip" data-f="Yeshwanthpur" data-t="Jayanagara">Yeshwanthpur → Jayanagara</span>
+  </div>
+
+  <div id="result"></div>
+
+  <footer>
+    First/last train <code>05:00–23:00</code> daily · frequency <code>~3–7 min</code> peak, <code>~8–15 min</code> off-peak.<br>
+    Fares are BMRCL distance slabs (₹10–₹60); smart-card price shown is the 10% discount. Times &amp; per-segment distances are <b style="color:var(--muted)">scheduled estimates</b> — wire in the official <a href="https://tdh.dult-karnataka.com" target="_blank" rel="noopener">DULT GTFS feed</a> for exact distances and <code>GTFS-RT</code> for live arrivals.<br>
+    Works offline once loaded. Prototype dataset, June 2026.
+  </footer>
+</div>
+
+<div class="modal" id="modal">
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet">
+    <h3 id="sheetTitle">Select station</h3>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      <input id="searchIn" placeholder="Search 83 stations…" autocomplete="off">
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- Network data (verified ordered station lists) ---------- */
+const LINES = {
+  purple:{name:'Purple Line', key:'purple', color:'#A847C4', segKm:1.31, hopMin:2.0, stations:[
+    'Whitefield','Hopefarm','Kadugodi Tree Park','Pattandur Agrahara','Sri Sathya Sai Hospital','Nallurhalli',
+    'Kundalahalli','Seetharampalya','Hoodi','Garudacharpalya','Singayyanapalya','K.R. Pura','Benniganahalli',
+    'Baiyappanahalli','Swami Vivekananda Road','Indiranagar','Halasuru','Trinity','MG Road','Cubbon Park',
+    'Vidhana Soudha','Central College','Majestic','City Railway Station','Magadi Road','Hosahalli','Vijayanagara',
+    'Attiguppe','Deepanjali Nagar','Mysuru Road','Nayandahalli','RR Nagar','Jnanabharathi','Pattanagere',
+    'Kengeri Bus Terminal','Kengeri','Challaghatta']},
+  green:{name:'Green Line', key:'green', color:'#1FB36A', segKm:1.58, hopMin:2.1, stations:[
+    'Madavara','Chikkabidarakallu','Manjunathanagara','Nagasandra','Dasarahalli','Jalahalli','Peenya Industry',
+    'Peenya','Goraguntepalya','Yeshwanthpur','Sandal Soap Factory','Mahalakshmi','Rajajinagar','Kuvempu Road',
+    'Srirampura','Sampige Road','Majestic','Chickpete','KR Market','National College','Lalbagh','South End Circle',
+    'Jayanagara','RV Road','Banashankari','JP Nagar','Yelachenahalli','Konanakunte Cross','Doddakallasandra',
+    'Vajarahalli','Thalaghattapura','Silk Institute']},
+  yellow:{name:'Yellow Line', key:'yellow', color:'#F3B816', segKm:1.28, hopMin:2.0, stations:[
+    'RV Road','Ragigudda','Jayadeva Hospital','BTM Layout','Central Silk Board','Bommanahalli','Hongasandra',
+    'Kudlu Gate','Singasandra','Hosa Road','Beratena Agrahara','Electronic City','Infosys Agrahara','Huskur Road',
+    'Hebbagodi','Bommasandra']}
+};
+// interchange transfer penalty (min) per hub
+const XCHG = {'Majestic':5,'RV Road':7};
+const BOARD_WAIT = 3;     // avg platform wait before first train
+const FARE_SLABS = [[2,10],[5,20],[10,30],[15,40],[20,50],[25,55],[30,60],[Infinity,60]];
+
+/* ---------- Build graph ---------- */
+const G = {};            // name -> { lines:Set, edges:[{to,line,km,t}] }
+function node(n){ return G[n] || (G[n]={lines:new Set(),edges:[]}); }
+for(const k in LINES){
+  const L=LINES[k], s=L.stations;
+  for(let i=0;i<s.length;i++){
+    node(s[i]).lines.add(k);
+    if(i>0){
+      const a=s[i-1], b=s[i];
+      node(a).edges.push({to:b,line:k,km:L.segKm,t:L.hopMin});
+      node(b).edges.push({to:a,line:k,km:L.segKm,t:L.hopMin});
+    }
+  }
+}
+const ALL = Object.keys(G).sort((a,b)=>a.localeCompare(b));
+function linesOf(n){ return [...G[n].lines]; }
+
+/* ---------- Dijkstra over (node,arrivingLine) states ---------- */
+function plan(src,dst){
+  if(src===dst) return null;
+  const dist={}, prev={};
+  const key=(n,l)=>n+'|'+l;
+  const start=key(src,'_');
+  dist[start]=0; prev[start]=null;
+  const pq=[[0,src,'_']];                 // tiny network → linear PQ is fine
+  while(pq.length){
+    pq.sort((a,b)=>a[0]-b[0]);
+    const [d,n,al]=pq.shift();
+    if(d>dist[key(n,al)]) continue;
+    if(n===dst) break;
+    for(const e of G[n].edges){
+      let nd=d+e.t;
+      if(al!=='_' && e.line!==al) nd += (XCHG[n]||4);  // line change penalty
+      const nk=key(e.to,e.line);
+      if(dist[nk]===undefined || nd<dist[nk]){
+        dist[nk]=nd; prev[nk]={n,al,line:e.line,km:e.km,t:e.t};
+        pq.push([nd,e.to,e.line]);
+      }
+    }
+  }
+  // pick best arriving state at dst
+  let best=null;
+  for(const l of ['_',...Object.keys(LINES)]){
+    const k=key(dst,l);
+    if(dist[k]!==undefined && (best===null||dist[k]<dist[best])) best=k;
+  }
+  if(best===null) return null;
+  // reconstruct edge path
+  const path=[];                          // {from,to,line,km}
+  let cur=best;
+  while(prev[cur]){
+    const p=prev[cur];
+    const to=cur.split('|')[0];
+    path.unshift({from:p.n,to,line:p.line,km:p.km});
+    cur=key(p.n,p.al);
+  }
+  // group into legs by line
+  const legs=[]; let totalKm=0, ride=0, xch=0, nXch=0;
+  for(const seg of path){
+    totalKm+=seg.km; ride+=LINES[seg.line].hopMin;
+    const last=legs[legs.length-1];
+    if(last && last.line===seg.line){ last.stops.push(seg.to); }
+    else{
+      if(last){ const pen=XCHG[seg.from]||4; xch+=pen; nXch++;
+        legs.push({_xchgAt:seg.from,pen}); }
+      legs.push({line:seg.line,board:seg.from,stops:[seg.to]});
+    }
+  }
+  const realLegs=legs.filter(l=>l.line);
+  const totalMin=Math.round(ride+xch+BOARD_WAIT);
+  return {legs, realLegs, totalKm, totalMin, nXch, fare:fareFor(totalKm)};
+}
+function fareFor(km){ for(const [lim,f] of FARE_SLABS) if(km<=lim) return f; return 60; }
+
+/* ---------- Rendering ---------- */
+const $=s=>document.querySelector(s);
+let FROM=null, TO=null;
+
+function render(){
+  const r=$('#result');
+  if(!FROM||!TO){ r.innerHTML=''; return; }
+  if(FROM===TO){ r.innerHTML='<div class="err">Origin and destination are the same station.</div>'; return; }
+  const res=plan(FROM,TO);
+  if(!res){ r.innerHTML='<div class="err">No route found.</div>'; return; }
+  const fareCard = Math.round(res.fare*0.9);
+  let html='<div class="result-in"><div class="summary">'+
+    stat('Time', res.totalMin+'<small> min</small>')+
+    stat('Distance', res.totalKm.toFixed(1)+'<small> km</small>')+
+    stat('Changes', res.nXch)+
+    stat('Fare', '₹'+res.fare, 'fare')+
+    '</div>';
+  html+='<div class="note">Token / QR · <b>₹'+res.fare+'</b> &nbsp;·&nbsp; Smart card (−10%) · ₹'+fareCard+
+        ' &nbsp;·&nbsp; scheduled estimate</div>';
+  html+='<div class="legs">';
+  res.legs.forEach((leg,idx)=>{
+    if(leg._xchgAt){
+      html+='<div class="xchg"><span class="ic">⇄</span><span class="tx">Change at <b>'+leg._xchgAt+
+            '</b> · allow ~'+leg.pen+' min</span></div>';
+      return;
+    }
+    const L=LINES[leg.line], alight=leg.stops[leg.stops.length-1];
+    const stops=leg.stops.length;
+    const mins=Math.round(stops*L.hopMin);
+    const mids=leg.stops.slice(0,-1);
+    const sid='sl'+idx;
+    html+='<div class="leg" style="--lc:'+L.color+'">'+
+      '<div class="rail"><span class="node top"></span><span class="bar" style="flex:1"></span><span class="node bot"></span></div>'+
+      '<div class="legbody">'+
+        '<div class="legtop"><span class="stn">'+leg.board+'</span></div>'+
+        '<div class="legline" style="--lc2:'+hex(L.color,.4)+';--lc3:'+hex(L.color,.08)+'"><i></i>'+L.name+
+          ' · '+dir(leg.line,leg.board,alight)+'</div>'+
+        '<div class="legmeta"><b>'+stops+' stop'+(stops>1?'s':'')+'</b> · ~'+mins+' min'+
+          (mids.length?' &nbsp;<span class="stops" data-t="'+sid+'">▾ via '+mids.length+' station'+(mids.length>1?'s':'')+'</span>':'')+'</div>'+
+        (mids.length?'<div class="stoplist" id="'+sid+'">'+mids.join(' · ')+'</div>':'')+
+        '<div class="alight" style="margin-top:12px">'+alight+' <span class="dim">— alight</span></div>'+
+      '</div></div>';
+  });
+  html+='</div></div>';
+  r.innerHTML=html;
+  r.querySelectorAll('.stops').forEach(b=>{
+    b.dataset.label=b.textContent;
+    b.onclick=()=>{ const el=$('#'+b.dataset.t); el.classList.toggle('open');
+      b.textContent=el.classList.contains('open')?'▴ hide stations':b.dataset.label; };
+  });
+}
+function stat(k,v,cls){ return '<div class="stat"><div class="k">'+k+'</div><div class="v '+(cls||'')+'">'+v+'</div></div>'; }
+function dir(line,a,b){ const s=LINES[line].stations; return s.indexOf(b)>s.indexOf(a)?'towards '+s[s.length-1]:'towards '+s[0]; }
+function hex(c,a){ const n=parseInt(c.slice(1),16); return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')'; }
+
+/* ---------- Station picker modal ---------- */
+let activeRole=null, kbdIdx=-1, visible=[];
+const modal=$('#modal');
+function openPicker(role){
+  activeRole=role;
+  $('#sheetTitle').textContent = role==='from'?'Select origin':'Select destination';
+  $('#searchIn').value=''; buildList(''); modal.classList.add('on');
+  setTimeout(()=>$('#searchIn').focus(),50);
+}
+function closePicker(){ modal.classList.remove('on'); kbdIdx=-1; }
+function buildList(q){
+  q=q.trim().toLowerCase();
+  const list=$('#list'); let html=''; visible=[];
+  for(const k in LINES){
+    const L=LINES[k];
+    const matches=L.stations.filter(s=>s.toLowerCase().includes(q));
+    if(!matches.length) continue;
+    html+='<div class="grp"><i style="background:'+L.color+'"></i>'+L.name+'</div>';
+    matches.forEach(s=>{
+      const inter=linesOf(s).length>1;
+      visible.push(s);
+      html+='<div class="opt" data-s="'+s.replace(/"/g,'&quot;')+'"><span class="od" style="background:'+L.color+'"></span>'+
+        s+(inter?'<span class="xc">interchange</span>':'')+'</div>';
+    });
+  }
+  if(!html) html='<div class="empty-msg">No station matches “'+q+'”.</div>';
+  list.innerHTML=html;
+  list.querySelectorAll('.opt').forEach(o=>o.onclick=()=>choose(o.dataset.s));
+  // de-dupe visible (interchanges appear twice) for keyboard nav
+}
+function choose(s){
+  if(activeRole==='from') setFrom(s); else setTo(s);
+  closePicker(); maybePlan();
+}
+function setFrom(s){ FROM=s; const b=$('#fromBtn'); b.textContent=s; b.classList.remove('empty'); }
+function setTo(s){ TO=s; const b=$('#toBtn'); b.textContent=s; b.classList.remove('empty'); }
+function maybePlan(){ $('#go').disabled=!(FROM&&TO); render(); }
+
+/* ---------- wiring ---------- */
+$('#fromBtn').onclick=()=>openPicker('from');
+$('#toBtn').onclick=()=>openPicker('to');
+$('#scrim').onclick=closePicker;
+$('#swap').onclick=()=>{ const a=FROM,b=TO; if(a)setTo(a); if(b)setFrom(b);
+  if(!a){TO=b;$('#toBtn').textContent=b||'Choose destination station';} maybePlan(); };
+$('#go').onclick=render;
+$('#searchIn').oninput=e=>{ buildList(e.target.value); kbdIdx=-1; };
+$('#searchIn').onkeydown=e=>{
+  const opts=[...$('#list').querySelectorAll('.opt')];
+  if(e.key==='ArrowDown'){e.preventDefault();kbdIdx=Math.min(kbdIdx+1,opts.length-1);}
+  else if(e.key==='ArrowUp'){e.preventDefault();kbdIdx=Math.max(kbdIdx-1,0);}
+  else if(e.key==='Enter'){ if(opts[kbdIdx]) opts[kbdIdx].click(); else if(opts[0]) opts[0].click(); return; }
+  else if(e.key==='Escape'){ closePicker(); return; }
+  opts.forEach((o,i)=>o.classList.toggle('kbd',i===kbdIdx));
+  if(opts[kbdIdx]) opts[kbdIdx].scrollIntoView({block:'nearest'});
+};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  setFrom(c.dataset.f); setTo(c.dataset.t); maybePlan();
+  $('#result').scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+</script>
